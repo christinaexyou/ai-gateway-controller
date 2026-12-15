@@ -4,9 +4,10 @@ kind: EnvoyFilter
 metadata:
   name: payload-processing-external-model-filters
 spec:
-  # Both filter pairs insert around the same Kuadrant anchor. Apply after
-  # payload-processing (10) so ipp-pre stays first even after recreation,
-  # and before the per-route overrides (20) that enable ExternalModels.
+  # Apply after payload-processing (10) (priority raised to 15 in #305) so
+  # envoy.filters.http.ext_proc.ipp-pre and envoy.filters.http.ext_proc.ipp
+  # already exist for ExternalModel's INSERT_AFTER anchors, and before the
+  # per-route overrides (20) that enable ExternalModels.
   priority: 15
   workloadSelector:
     labels:
@@ -34,9 +35,9 @@ spec:
             filter:
               name: "envoy.filters.network.http_connection_manager"
               subFilter:
-                name: extenstions.istio.io/wasmplugin/openshift-ingress.kuadrant-maas-default-gateway
+                name: envoy.filters.http.ext_proc.ipp-pre
       patch:
-        operation: INSERT_BEFORE
+        operation: INSERT_AFTER
         value:
           name: envoy.filters.http.ext_proc.external-model-pre
           typed_config:
@@ -62,7 +63,7 @@ spec:
             filter:
               name: "envoy.filters.network.http_connection_manager"
               subFilter:
-                name: extenstions.istio.io/wasmplugin/openshift-ingress.kuadrant-maas-default-gateway
+                name: envoy.filters.http.ext_proc.ipp
       patch:
         operation: INSERT_AFTER
         value:
@@ -81,179 +82,6 @@ spec:
             grpc_service:
               envoy_grpc:
                 cluster_name: payload-processing-external-model-extproc
-              timeout: 300s
-            message_timeout: 300s
-    - applyTo: HTTP_FILTER
-      match:
-        context: GATEWAY
-        listener:
-          filterChain:
-            filter:
-              name: "envoy.filters.network.http_connection_manager"
-              subFilter:
-                name: extensions.istio.io/trafficextension/openshift-ingress.kuadrant-maas-default-gateway~istio-translated-wasmplugin
-      patch:
-        operation: INSERT_BEFORE
-        value:
-          name: envoy.filters.http.ext_proc.external-model-pre
-          typed_config:
-            "@type": type.googleapis.com/envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor
-            failure_mode_allow: false
-            allow_mode_override: true
-            processing_mode:
-              request_header_mode: "SEND"
-              response_header_mode: "SKIP"
-              request_body_mode: "BUFFERED"
-              response_body_mode: "NONE"
-              request_trailer_mode: "SKIP"
-            grpc_service:
-              envoy_grpc:
-                cluster_name: payload-pre-processing-extproc
-              timeout: 300s
-            message_timeout: 300s
-    - applyTo: HTTP_FILTER
-      match:
-        context: GATEWAY
-        listener:
-          filterChain:
-            filter:
-              name: "envoy.filters.network.http_connection_manager"
-              subFilter:
-                name: extensions.istio.io/wasmplugin/openshift-ingress.kuadrant-maas-default-gateway
-      patch:
-        operation: INSERT_BEFORE
-        value:
-          name: envoy.filters.http.ext_proc.external-model-pre
-          typed_config:
-            "@type": type.googleapis.com/envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor
-            failure_mode_allow: false
-            allow_mode_override: true
-            processing_mode:
-              request_header_mode: "SEND"
-              response_header_mode: "SKIP"
-              request_body_mode: "BUFFERED"
-              response_body_mode: "NONE"
-              request_trailer_mode: "SKIP"
-            grpc_service:
-              envoy_grpc:
-                cluster_name: payload-pre-processing-extproc
-              timeout: 300s
-            message_timeout: 300s
-    - applyTo: HTTP_FILTER
-      match:
-        context: GATEWAY
-        listener:
-          filterChain:
-            filter:
-              name: "envoy.filters.network.http_connection_manager"
-              subFilter:
-                name: extensions.istio.io/wasmplugin/openshift-ingress.kuadrant-maas-default-gateway
-      patch:
-        operation: INSERT_AFTER
-        value:
-          name: envoy.filters.http.ext_proc.external-model
-          typed_config:
-            "@type": type.googleapis.com/envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor
-            failure_mode_allow: false
-            allow_mode_override: true
-            processing_mode:
-              request_header_mode: "SEND"
-              response_header_mode: "SEND"
-              request_body_mode: "NONE"
-              response_body_mode: "NONE"
-              request_trailer_mode: "SKIP"
-              response_trailer_mode: "SKIP"
-            grpc_service:
-              envoy_grpc:
-                cluster_name: payload-processing-external-model-extproc
-              timeout: 300s
-            message_timeout: 300s
-    - applyTo: HTTP_FILTER
-      match:
-        context: GATEWAY
-        listener:
-          filterChain:
-            filter:
-              name: "envoy.filters.network.http_connection_manager"
-              subFilter:
-                name: extensions.istio.io/trafficextension/openshift-ingress.kuadrant-maas-default-gateway~istio-translated-wasmplugin
-      patch:
-        operation: INSERT_AFTER
-        value:
-          name: envoy.filters.http.ext_proc.external-model
-          typed_config:
-            "@type": type.googleapis.com/envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor
-            failure_mode_allow: false
-            allow_mode_override: true
-            processing_mode:
-              request_header_mode: "SEND"
-              response_header_mode: "SEND"
-              request_body_mode: "NONE"
-              response_body_mode: "NONE"
-              request_trailer_mode: "SKIP"
-              response_trailer_mode: "SKIP"
-            grpc_service:
-              envoy_grpc:
-                cluster_name: payload-processing-external-model-extproc
-              timeout: 300s
-            message_timeout: 300s
-    - applyTo: HTTP_FILTER
-      match:
-        context: GATEWAY
-        listener:
-          filterChain:
-            filter:
-              name: "envoy.filters.network.http_connection_manager"
-              subFilter:
-                name: envoy.filters.http.wasm
-      patch:
-        operation: INSERT_AFTER
-        value:
-          name: envoy.filters.http.ext_proc.external-model
-          typed_config:
-            "@type": type.googleapis.com/envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor
-            failure_mode_allow: false
-            allow_mode_override: true
-            processing_mode:
-              request_header_mode: "SEND"
-              response_header_mode: "SEND"
-              request_body_mode: "NONE"
-              response_body_mode: "NONE"
-              request_trailer_mode: "SKIP"
-              response_trailer_mode: "SKIP"
-            grpc_service:
-              envoy_grpc:
-                cluster_name: payload-processing-external-model-extproc
-              timeout: 300s
-            message_timeout: 300s
-    # RHCL also gets the fail-closed ExternalModel pre-auth processor. It is
-    # disabled at the virtual-host level and enabled only on owned routes.
-    - applyTo: HTTP_FILTER
-      match:
-        context: GATEWAY
-        listener:
-          filterChain:
-            filter:
-              name: "envoy.filters.network.http_connection_manager"
-              subFilter:
-                name: envoy.filters.http.wasm
-      patch:
-        operation: INSERT_BEFORE
-        value:
-          name: envoy.filters.http.ext_proc.external-model-pre
-          typed_config:
-            "@type": type.googleapis.com/envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor
-            failure_mode_allow: false
-            allow_mode_override: true
-            processing_mode:
-              request_header_mode: "SEND"
-              response_header_mode: "SKIP"
-              request_body_mode: "BUFFERED"
-              response_body_mode: "NONE"
-              request_trailer_mode: "SKIP"
-            grpc_service:
-              envoy_grpc:
-                cluster_name: payload-pre-processing-extproc
               timeout: 300s
             message_timeout: 300s
     # ---------------------------------------------------------------
