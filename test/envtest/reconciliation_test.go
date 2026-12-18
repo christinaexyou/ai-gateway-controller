@@ -79,6 +79,10 @@ func TestControlPlane(t *testing.T) {
 		awaitGuardrailDetached(t, c, namespace, attachment)
 	})
 
+	t.Run("ExternalModel EnvoyFilters are ordered after the shared IPP filters", func(t *testing.T) {
+		testEnvoyFilterOrdering(t, c)
+	})
+
 	t.Run("an ExtProc concurrency override reaches the gateway before the resync", func(t *testing.T) {
 		// Given an existing Praxis tenant on the default ExtProc concurrency budget.
 		const namespace = "extproc-concurrency"

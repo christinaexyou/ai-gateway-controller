@@ -68,6 +68,12 @@ API server, including on failure. The current kubeconfig is never used.
   A typed fixture is converted to unstructured input and only its timeout is
   replaced with a raw string, so validation happens on the server.
 - Guardrail admission rejects a guardrail that sets no provider.
+- For a Praxis tenant with an ExternalModel and an attached guardrail, the
+  reconciled gateway EnvoyFilters have strictly increasing positive priorities
+  (`shared < external-model-filters < external-model-routes`), apply their
+  `HTTP_FILTER` patches so shared `ipp-pre` / `ipp` run ahead of
+  `external-model-pre` / `external-model` across all Kuadrant auth anchors, and
+  layer per-route overrides on top of the ExternalModel route-wide default disable.
 
 Tests use Go's `testing` package and testify. The scenario states its
 preconditions, user action and expected outcome. Small typed builders describe
